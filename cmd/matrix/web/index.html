@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Musubi Matrix</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header id="app-header">
+  <div class="header-content">
+    <h1>Musubi Matrix</h1>
+    <div id="status-indicator">
+      <span class="status-dot disconnected" id="status-dot"></span>
+      <span class="status-text" id="status-text">Connecting...</span>
+    </div>
+  </div>
+</header>
+
+<nav id="tab-bar">
+  <button class="tab-btn active" data-tab="songs">Songs</button>
+  <button class="tab-btn" data-tab="users">User Media</button>
+  <button class="tab-btn" data-tab="backup">Backup</button>
+  <button class="tab-btn" data-tab="settings">System</button>
+</nav>
+
+<main id="tab-content">
+
+  <!-- ===== Songs Tab ===== -->
+  <section class="tab-panel active" id="panel-songs">
+    <div class="toolbar">
+      <div class="search-bar">
+        <input type="text" id="song-search" placeholder="Search songs...">
+        <button class="btn btn-primary btn-small" id="btn-add-song">+ Add Song</button>
+        <button class="btn btn-small" id="btn-bulk-import">Bulk Import</button>
+      </div>
+      <div class="result-count" id="song-count"></div>
+    </div>
+
+    <!-- Add Song Form (hidden by default) -->
+    <div class="upload-form" id="song-upload-form" style="display:none">
+      <div class="admin-card">
+        <h3>Add New Song</h3>
+        <div class="form-group">
+          <label>MP3 File *</label>
+          <input type="file" id="song-mp3" accept=".mp3,audio/mpeg">
+        </div>
+        <div class="form-group">
+          <label>CDG File (lyrics, optional)</label>
+          <input type="file" id="song-cdg" accept=".cdg">
+        </div>
+        <div class="form-row">
+          <div class="form-group form-half">
+            <label>Title *</label>
+            <input type="text" id="song-add-title" placeholder="Song title">
+          </div>
+          <div class="form-group form-half">
+            <label>Artist *</label>
+            <input type="text" id="song-add-artist" placeholder="Artist name">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group form-third">
+            <label>Song Type</label>
+            <select id="song-add-type">
+              <option value="0012">CDG</option>
+              <option value="0002">MTV</option>
+              <option value="0001">MIDI</option>
+              <option value="0003">Chorus</option>
+            </select>
+          </div>
+          <div class="form-group form-third">
+            <label>Genre</label>
+            <select id="song-add-genre">
+              <option value="">-- Select --</option>
+              <option>Pop</option>
+              <option>Rock</option>
+              <option>R&B</option>
+              <option>Soul</option>
+              <option>Country</option>
+              <option>Hip-Hop</option>
+              <option>Jazz/Blues</option>
+              <option>Alternative</option>
+              <option>Folk</option>
+              <option>Funk</option>
+              <option>Reggae</option>
+              <option>Punk</option>
+              <option>Dance/Electronic</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group form-third">
+            <label>Language</label>
+            <select id="song-add-lang">
+              <option value="0012">English</option>
+              <option value="0000">Korean</option>
+              <option value="0004">Japanese</option>
+              <option value="0002">Chinese</option>
+              <option value="0006">Spanish</option>
+              <option value="0015">Filipino</option>
+              <option value="0001">Vietnamese</option>
+              <option value="0007">Russian</option>
+              <option value="0008">Indian</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" id="btn-song-submit">Upload Song</button>
+          <button class="btn" id="btn-song-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Import Form (hidden by default) -->
+    <div class="upload-form" id="bulk-import-form" style="display:none">
+      <div class="admin-card">
+        <h3>Bulk Import CDG+MP3 Files</h3>
+        <p class="admin-hint">Enter the path to a local folder containing MP3 files (with optional matching CDG files). Subfolders are scanned automatically. Filenames should be <strong>Title-Artist.mp3</strong>.</p>
+        <div class="form-row">
+          <div class="form-group" style="flex:1">
+            <label>Folder Path *</label>
+            <input type="text" id="bulk-path" placeholder="/path/to/cdg/files">
+          </div>
+          <div class="form-group" style="flex-shrink:0;align-self:flex-end">
+            <button class="btn" id="btn-bulk-scan">Scan Folder</button>
+          </div>
+        </div>
+        <div id="bulk-preview" style="display:none">
+          <div class="result-count" id="bulk-count"></div>
+          <div class="item-list" id="bulk-list" style="max-height:400px;overflow-y:auto"></div>
+        </div>
+        <div id="bulk-progress" style="display:none">
+          <div class="result-count" id="bulk-status"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" id="btn-bulk-start" disabled>Import All</button>
+          <button class="btn" id="btn-bulk-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="item-list" id="song-list"></div>
+    <div class="pagination" id="song-pagination"></div>
+  </section>
+
+  <!-- ===== User Media Tab ===== -->
+  <section class="tab-panel" id="panel-users">
+    <div class="toolbar">
+      <div class="search-bar">
+        <input type="text" id="user-search" placeholder="Search user media...">
+        <button class="btn btn-primary btn-small" id="btn-add-user">+ Add Media</button>
+      </div>
+      <div class="result-count" id="user-count"></div>
+    </div>
+
+    <!-- Add User Media Form -->
+    <div class="upload-form" id="user-upload-form" style="display:none">
+      <div class="admin-card">
+        <h3>Add User Media</h3>
+        <div class="form-group">
+          <label>MP4 or MP3 File *</label>
+          <input type="file" id="user-file" accept=".mp4,.mp3,audio/mpeg,video/mp4">
+        </div>
+        <div class="form-row">
+          <div class="form-group form-half">
+            <label>Title *</label>
+            <input type="text" id="user-add-title" placeholder="Title">
+          </div>
+          <div class="form-group form-half">
+            <label>Artist *</label>
+            <input type="text" id="user-add-artist" placeholder="Artist">
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" id="btn-user-submit">Upload</button>
+          <button class="btn" id="btn-user-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="item-list" id="user-list"></div>
+    <div class="pagination" id="user-pagination"></div>
+  </section>
+
+  <!-- ===== Backup Tab ===== -->
+  <section class="tab-panel" id="panel-backup">
+    <div class="backup-container">
+      <div class="admin-card">
+        <h3>Backup Destination</h3>
+        <div class="form-group">
+          <label>Save backups to</label>
+          <input type="text" id="backup-path" placeholder="Local path (default: current directory)">
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Database Backup</h3>
+        <p class="admin-hint">Back up the song databases only. Fast and lightweight.</p>
+        <div class="card-actions">
+          <button class="btn btn-primary" id="btn-backup-db">Backup Databases</button>
+        </div>
+        <div class="backup-status" id="backup-db-status"></div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Full Backup</h3>
+        <p class="admin-hint warning-hint">Back up all data including media files. This may take significant time and disk space.</p>
+        <div class="card-actions">
+          <button class="btn btn-danger" id="btn-backup-full">Full Backup</button>
+        </div>
+        <div class="backup-status" id="backup-full-status"></div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Export Song List</h3>
+        <p class="admin-hint">Download the song list in your preferred format.</p>
+        <div class="export-row">
+          <select id="export-format">
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+            <option value="txt">Text</option>
+          </select>
+          <button class="btn btn-primary btn-small" id="btn-export">Download</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Settings Tab ===== -->
+  <section class="tab-panel" id="panel-settings">
+    <div class="settings-container">
+      <div class="admin-card">
+        <h3>Connection</h3>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">Mode</span>
+            <span class="info-value" id="info-mode">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Target</span>
+            <span class="info-value" id="info-target">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Database Statistics</h3>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">Factory Songs</span>
+            <span class="info-value" id="info-songs">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">User Songs</span>
+            <span class="info-value" id="info-users">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">DB Status</span>
+            <span class="info-value" id="info-db-status">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Save Changes</h3>
+        <p class="admin-hint">Flush any pending database changes to disk.</p>
+        <div class="card-actions">
+          <button class="btn btn-primary" id="btn-save-db">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast-container"></div>
+
+<script src="matrix.js"></script>
+</body>
+</html>

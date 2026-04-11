@@ -1,0 +1,22 @@
+{
+  "genres": [
+    "Pop", "Rock", "R&B", "Soul", "Country", "Hip-Hop", "Jazz/Blues",
+    "Alternative", "Folk", "Funk", "Reggae", "Punk", "Dance/Electronic",
+    "Ballad", "Trot", "OST", "Kids", "Classical", "Latin", "Gospel",
+    "Metal", "Indie", "Blues", "World", "Other"
+  ],
+  "languages": [
+    { "code": "0012", "name": "English" },
+    { "code": "0000", "name": "Korean" },
+    { "code": "0004", "name": "Japanese" },
+    { "code": "0002", "name": "Chinese" },
+    { "code": "0006", "name": "Spanish" },
+    { "code": "0015", "name": "Filipino" },
+    { "code": "0001", "name": "Vietnamese" },
+    { "code": "0007", "name": "Russian" },
+    { "code": "0008", "name": "Indian" },
+    { "code": "0003", "name": "Thai" },
+    { "code": "0009", "name": "Indonesian" },
+    { "code": "0099", "name": "Other" }
+  ]
+}

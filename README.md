@@ -70,11 +70,17 @@ make build
 
 ### Run — ADB Mode (over the network)
 
-Connect to the karaoke machine while it's running:
+Connect to the karaoke machine while it's running. You can specify the IP explicitly, or omit it and let the tool find the machine automatically:
 
 ```bash
+# Explicit IP
 ./musubi-matrix -adb 192.168.0.29
+
+# Autodiscovery — scans the local network for a Musubi device
+./musubi-matrix
 ```
+
+On first run, autodiscovery scans the subnet for a device with ADB on port 5555 and verifies it has the Musubi directory structure. The discovered IP is saved to `matrix.json` next to the binary so subsequent starts reconnect immediately.
 
 ### Run — Local Mode (USB drive)
 
@@ -216,13 +222,16 @@ Filename format: `Title - Artist.mp3` (with matching `Title - Artist.cdg`) or `T
 
 ```
 cmd/matrix/
-  main.go                  Entry point, CLI flags, mode detection
+  main.go                  Entry point, CLI flags, mode detection, discovery
   web/                     Embedded web frontend
 internal/
   hdd/
     hdd.go                 HDD interface (abstraction layer)
     adb.go                 ADB backend (network commands)
+    discover.go            Network discovery (ADB port scan + KARAOKE verify)
     local.go               Local backend (filesystem operations)
+  config/
+    config.go              Persistent config (last known host)
   songdb/
     songdb.go              Database operations (decrypt, query, encrypt)
     schema.go              Song/UserSong structs (all 34 fields)

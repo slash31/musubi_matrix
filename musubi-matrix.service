@@ -1,0 +1,25 @@
+[Unit]
+Description=Musubi Matrix Karaoke Controller
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matrix
+Group=matrix
+WorkingDirectory=/opt/musubi-matrix
+ExecStart=/opt/musubi-matrix/musubi-matrix -port 8080
+Restart=always
+RestartSec=10
+EnvironmentFile=/opt/musubi-matrix/matrix.env
+# adb server writes its key to $HOME/.android — point it at the working dir.
+Environment=HOME=/opt/musubi-matrix
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/musubi-matrix
+
+[Install]
+WantedBy=multi-user.target

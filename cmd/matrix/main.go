@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"musubi-matrix/api"
+	"musubi-matrix/internal/config"
 	"musubi-matrix/internal/hdd"
+	"musubi-matrix/internal/irremote"
 	"musubi-matrix/internal/songdb"
 )
 
@@ -29,6 +31,8 @@ func main() {
 	adbFlag := flag.String("adb", "", "ADB target (IP or hostname)")
 	driveFlag := flag.String("drive", "", "Local drive path")
 	portFlag := flag.Int("port", 8080, "HTTP server port")
+	irFlag := flag.String("ir", "", "LIRC device for IR remote feature (e.g. /dev/lirc0). Empty = disabled.")
+	irKeymapFlag := flag.String("ir-keymap", "", "Path to IR keymap JSON. Empty = use embedded keymap.")
 	flag.Parse()
 
 	// Auto-detect from positional arg if no flags given
@@ -43,18 +47,6 @@ func main() {
 		}
 	}
 
-	if *adbFlag == "" && *driveFlag == "" {
-		fmt.Fprintf(os.Stderr, "Musubi Matrix v%s\n\n", version)
-		fmt.Fprintln(os.Stderr, "Usage:")
-		fmt.Fprintln(os.Stderr, "  musubi-matrix -adb <ip>        Connect via ADB")
-		fmt.Fprintln(os.Stderr, "  musubi-matrix -drive <path>    Use local drive")
-		fmt.Fprintln(os.Stderr, "  musubi-matrix <ip-or-path>     Auto-detect mode")
-		fmt.Fprintln(os.Stderr, "")
-		fmt.Fprintln(os.Stderr, "Options:")
-		flag.PrintDefaults()
-		os.Exit(1)
-	}
-
 	// Create HDD backend
 	var h hdd.HDD
 	var err error
@@ -63,10 +55,47 @@ func main() {
 		if err != nil {
 			log.Fatalf("ADB connect: %v", err)
 		}
-	} else {
+	} else if *driveFlag != "" {
 		h, err = hdd.NewLocal(*driveFlag)
 		if err != nil {
 			log.Fatalf("Local drive: %v", err)
+		}
+	} else {
+		// No target given — try the last known device, then scan the network.
+		cfg := config.Load(config.DefaultPath())
+		host := cfg.LastHost
+		if host != "" {
+			log.Printf("Connecting to last known device at %s...", host)
+			h, err = hdd.NewADB(host)
+			if err != nil {
+				log.Printf("Last known device unavailable (%v), scanning network...", err)
+				host = ""
+				h = nil
+			}
+		}
+		if h == nil {
+			log.Printf("Scanning network for a Musubi device (20s timeout)...")
+			discCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			host, err = hdd.Discover(discCtx)
+			cancel()
+			if err != nil {
+				log.Fatalf("Discovery error: %v", err)
+			}
+			if host == "" {
+				fmt.Fprintln(os.Stderr, "No Musubi device found on the network.")
+				fmt.Fprintln(os.Stderr, "Use -adb <ip> to specify a device explicitly.")
+				os.Exit(1)
+			}
+			h, err = hdd.NewADB(host)
+			if err != nil {
+				log.Fatalf("Connect to %s: %v", host, err)
+			}
+		}
+		if host != cfg.LastHost {
+			cfg.LastHost = host
+			if saveErr := config.Save(config.DefaultPath(), cfg); saveErr != nil {
+				log.Printf("Warning: failed to save config: %v", saveErr)
+			}
 		}
 	}
 
@@ -78,6 +107,21 @@ func main() {
 
 	// Create API server
 	srv := api.NewServer(db, h)
+
+	// Optional IR remote
+	if *irFlag != "" {
+		km, err := irremote.LoadKeymap(*irKeymapFlag)
+		if err != nil {
+			log.Fatalf("IR keymap: %v", err)
+		}
+		remote, err := irremote.Open(*irFlag, km)
+		if err != nil {
+			log.Fatalf("IR open %s: %v", *irFlag, err)
+		}
+		defer remote.Close()
+		srv.Remote = remote
+		fmt.Printf("IR remote enabled on %s (%d keys)\n", *irFlag, len(km.Keys))
+	}
 
 	mux := http.NewServeMux()
 	srv.RegisterRoutes(mux)
